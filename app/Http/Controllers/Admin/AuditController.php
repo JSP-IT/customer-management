@@ -19,7 +19,7 @@ class AuditController extends Controller
             'customerId' => $customer,
             'events' => AuditEvent::query()->with(['user', 'customer'])
                 ->when($customer !== null, fn ($q) => $q->where(fn ($w) => $w->where('customer_id', $customer)->orWhere('other_id', $customer)))
-                ->orderByDesc('id')->paginate(50)->withQueryString(),
+                ->orderByDesc('happened_at')->orderByDesc('id')->paginate(50)->withQueryString(),
         ]);
     }
 }

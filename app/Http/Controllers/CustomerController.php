@@ -59,7 +59,7 @@ class CustomerController extends Controller
 
         return view('customers.show', [
             'customer' => $customer,
-            'history' => AuditEvent::query()->with('user')->where('customer_id', $customer->id)->orderByDesc('id')->limit(self::HISTORY)->get(),
+            'history' => AuditEvent::query()->with('user')->where('customer_id', $customer->id)->orderByDesc('happened_at')->orderByDesc('id')->limit(self::HISTORY)->get(),
             'records' => CustomerRecords::enabled(),
         ]);
     }

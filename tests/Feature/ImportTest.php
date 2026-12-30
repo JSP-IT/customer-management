@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Import\Comparison;
 use App\Import\CsvFile;
 use App\Import\ExportFile;
 use App\Models\AuditEvent;
@@ -107,23 +108,24 @@ class ImportTest extends TestCase
         $this->get(route('imports.show', [$import, 'show' => 'similar']))->assertDontSee('data-row="1"', false)->assertSee('data-row="2"', false)->assertSee('data-row="5"', false);
 
         // A row with an error cannot be chosen; the customer that is here gets only what it is missing.
-        $this->finish([2 => 'complete', 3 => 'skip', 4 => 'create'])->assertRedirect(route('imports.show', $import))->assertSessionHas('status');
+        $this->finish([2 => 'complete', 3 => 'create', 4 => 'create'])->assertRedirect(route('imports.show', $import))->assertSessionHas('status');
 
         $new = Customer::query()->where('name', 'Räätäli Ylönen')->sole();
         $this->assertSame([$category->id, 14, 'Åsa Ylönen', $editor->id], [$new->category_id, $new->payment_term_days, $new->mainContact?->name, $new->created_by]);
         $here->refresh();
         $this->assertSame(['Already Here Oy', 'own@example.com', '040 2', 'Somebody New'], [$here->name, $here->email, $here->phone, $here->mainContact?->name]);
-        $this->assertSame(2, Customer::query()->count());
+        $this->assertSame(3, Customer::query()->count());
 
-        // The comparison tells what came and what differs.
-        $this->get(route('imports.show', $import))->assertOk()->assertSee('Same as in the source')->assertSee('Name, Business ID, Email')->assertSee('Could not be brought');
-        $this->assertEqualsCanonicalizing(['created', 'completed', 'skipped', 'skipped', 'skipped'], $import->rows()->pluck('outcome')->all());
-        $this->assertSame(['imported', 'completed', 'import_finished'], AuditEvent::query()->orderBy('id')->get()->map(fn ($e) => $e->event->value)->all());
+        // The comparison tells what came and what differs, also what was left out.
+        $this->get(route('imports.show', $import))->assertOk()->assertSee('Same as in the source')->assertSee('Name, Business ID, Email, Category')->assertSee('Email, Payment term')->assertSee('Could not be brought');
+        $this->assertSame([[], ['name', 'business_id', 'email', 'category'], ['email', 'payment_term_days']], [Comparison::differences(self::row(1)), Comparison::differences(self::row(2)), Comparison::differences(self::row(3))]);
+        $this->assertEqualsCanonicalizing(['created', 'completed', 'created', 'skipped', 'skipped'], $import->rows()->pluck('outcome')->all());
+        $this->assertSame(['imported', 'completed', 'imported', 'import_finished'], AuditEvent::query()->orderBy('id')->get()->map(fn ($e) => $e->event->value)->all());
 
         // Once only.
         $this->post(route('imports.run', $import))->assertSessionHas('error');
         $this->put(route('imports.rows', $import), ['actions' => []])->assertNotFound();
-        $this->assertSame(2, Customer::query()->count());
+        $this->assertSame(3, Customer::query()->count());
     }
 
     public function test_the_exported_csv_can_be_imported_again_and_everything_is_recognized(): void

@@ -174,11 +174,16 @@
     }
 
     .dl-grid {
-        @apply grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[minmax(10rem,auto)_1fr];
+        @apply grid grid-cols-1 gap-x-6 text-sm sm:gap-y-3 sm:grid-cols-[minmax(10rem,auto)_1fr];
     }
 
     .dl-grid dt {
         @apply font-medium text-slate-600;
+    }
+
+    /* On a phone the value is under its label, and close to it. */
+    .dl-grid dd {
+        @apply max-sm:mb-3;
     }
 
     /* Category colours (App\Models\Category::COLORS). */

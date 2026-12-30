@@ -126,7 +126,7 @@
                     <ul class="divide-y divide-slate-100">
                         @foreach ($customer->references as $reference)
                             <li class="flex items-start justify-between gap-3 py-3 text-sm wrap-anywhere first:pt-0 last:pb-0">
-                                <div>
+                                <div class="min-w-0">
                                     <p class="font-medium">{{ $reference->appName() }}</p>
                                     <p class="text-slate-600">{{ $reference->title }} · <code>{{ $reference->record_id }}</code></p>
                                     @if ($reference->url)<a href="{{ $reference->url }}">{{ __('customers.references.open_named', ['app' => $reference->appName()]) }}</a>@endif
@@ -135,7 +135,7 @@
                                     <form method="POST" action="{{ route('customers.references.destroy', [$customer, $reference]) }}" data-confirm="{{ __('customers.references.remove_confirm') }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-red-700 hover:underline" aria-label="{{ __('customers.references.remove_named', ['name' => $reference->appName().' '.$reference->record_id]) }}">{{ __('customers.references.remove') }}</button>
+                                        <button type="submit" class="shrink-0 whitespace-nowrap text-red-700 hover:underline" aria-label="{{ __('customers.references.remove_named', ['name' => $reference->appName().' '.$reference->record_id]) }}">{{ __('customers.references.remove') }}</button>
                                     </form>
                                 @endif
                             </li>

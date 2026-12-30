@@ -118,7 +118,7 @@ class ImportController extends Controller
             default => view('imports.result', [
                 'import' => $import,
                 'counts' => $this->outcomes($import),
-                'rows' => $import->rows()->with(['customer.contacts', 'match'])->paginate(self::PER_PAGE)->withQueryString(),
+                'rows' => $import->rows()->with(['customer.contacts', 'customer.category', 'customer.tags', 'match'])->paginate(self::PER_PAGE)->withQueryString(),
             ]),
         };
     }

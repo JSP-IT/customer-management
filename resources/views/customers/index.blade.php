@@ -52,7 +52,7 @@
                                 @if ($customer->isArchived())<div class="mt-1 sm:hidden"><x-customer-state :customer="$customer" /></div>@endif
                             </td>
                             <td class="hidden sm:table-cell">{{ $customer->mainContact?->name ?? '–' }}</td>
-                            <td class="hidden wrap-anywhere lg:table-cell">{{ $customer->email ?? '–' }}</td>
+                            <td class="hidden wrap-break-word lg:table-cell">{{ $customer->email ?? '–' }}</td>
                             <td class="hidden whitespace-nowrap xl:table-cell">{{ $customer->phone ?? '–' }}</td>
                             <td class="hidden md:table-cell">{{ $customer->customer_number ?? '–' }}</td>
                             <td class="hidden sm:table-cell"><x-customer-state :customer="$customer" /></td>

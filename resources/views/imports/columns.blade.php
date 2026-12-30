@@ -23,7 +23,7 @@
                     @php($sample = \Illuminate\Support\Str::limit(collect($csv->rows)->take(50)->pluck($column)->first(fn ($v) => $v !== '') ?? '–', 60))
                     @php($chosen = old('columns.'.$column, old('columns') === null ? ($guess[$column] ?? '') : ''))
                     <tr>
-                        <th scope="row" class="bg-transparent! font-medium! text-slate-900! normal-case! wrap-anywhere">{{ $heading }}<span class="block text-xs font-normal text-slate-600 sm:hidden">{{ $sample }}</span></th>
+                        <th scope="row" class="bg-transparent! text-sm! font-medium! text-slate-900! normal-case! wrap-anywhere">{{ $heading }}<span class="block text-xs font-normal text-slate-600 sm:hidden">{{ $sample }}</span></th>
                         <td class="hidden wrap-anywhere text-slate-600 sm:table-cell">{{ $sample }}</td>
                         <td>
                             <select name="columns[{{ $column }}]" class="input" aria-label="{{ __('imports.columns.detail_for', ['column' => $heading]) }}">

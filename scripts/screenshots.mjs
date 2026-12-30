@@ -88,7 +88,7 @@ async function instance(base, language) {
   await page.setInputFiles('#f-csv', { name, mimeType: 'text/csv', buffer: Buffer.from(lines.join('\r\n')) });
   await go(page, () => page.click('form[action$="/imports/csv"] button[type=submit]'));
   await save(page, 'import-columns');
-  await go(page, () => page.click('main form[action$="/columns"] button[type=submit]'));
+  await go(page, () => page.click('main button[form="columns"]'));
   await save(page, 'import-preview');
   await go(page, () => page.click('main button[name="continue"]'));
   await go(page, () => page.click('main form[action$="/run"] button[type=submit]'));
