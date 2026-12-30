@@ -22,7 +22,8 @@ A file over the limit is refused as a whole. Texts that are longer than the fiel
 4. For each you choose **Add as a new customer**, **Fill in what is missing here** (only for one that looks alike; what is
    here is never replaced) or **Leave out**.
 5. After the confirmation everything is done at once, or nothing if something fails.
-6. The comparison shows for every customer what came in and what differs from the source.
+6. The comparison shows for every customer what came in and which details differ from the source, also those left out because
+   they were not valid.
 
 Each user sees their own imports, and administrators everybody's. Imports are removed after 30 days; the customers stay.
 
