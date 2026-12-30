@@ -1,0 +1,31 @@
+# Customer Management with SQLite.
+# Start with: docker compose up -d   (then open http://localhost:8080; set HTTP_PORT to use another port)
+services:
+  app:
+    build: .
+    image: customer-management:local
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_LOCALE: ${APP_LOCALE:-fi}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Helsinki}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      ISOLATED_MODE: ${ISOLATED_MODE:-false}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-customer-management}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-}
+      AUTH_LOCAL_LOGIN: ${AUTH_LOCAL_LOGIN:-true}
+      SUITE_URL: ${SUITE_URL:-}
+      SUITE_INTERNAL_URL: ${SUITE_INTERNAL_URL:-}
+      SUITE_DIRECTORY_URLS: ${SUITE_DIRECTORY_URLS:-}
+      SUITE_CUSTOMER_RECORDS_URLS: ${SUITE_CUSTOMER_RECORDS_URLS:-}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  data:

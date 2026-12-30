@@ -1,0 +1,42 @@
+<?php
+
+// Only the application's own messages and attribute names: Laravel's default English messages are used for the rest.
+return [
+    'custom' => [
+        'customer_number' => 'Another customer has this number.',
+        'tags' => 'At most :count tags of at most :max characters each, separated by commas.',
+        'web_address' => 'The link must be an http or https address of at most 500 characters.',
+        'reference_taken' => 'A customer already has this reference.',
+        'record_id' => 'The id may have letters a–z, digits and the characters _ . : - and at most 80 of them.',
+    ],
+    'attributes' => [
+        'name' => 'name',
+        'kind' => 'kind',
+        'business_id' => 'business ID',
+        'customer_number' => 'customer number',
+        'email' => 'email',
+        'phone' => 'phone',
+        'website' => 'website',
+        'address' => 'address',
+        'billing_address' => 'billing address',
+        'billing_email' => 'billing email',
+        'payment_term_days' => 'payment term',
+        'category_id' => 'category',
+        'notes' => 'notes',
+        'tags' => 'tags',
+        'title' => 'title',
+        'activity_kind' => 'kind',
+        'happened_on' => 'date',
+        'body' => 'text',
+        'app' => 'system',
+        'record_id' => 'id',
+        'url' => 'link',
+        'password' => 'password',
+        'current_password' => 'current password',
+        'role' => 'role',
+        'locale' => 'language',
+        'color' => 'colour',
+        'description' => 'description',
+        'organization_name' => 'organisation name',
+    ],
+];

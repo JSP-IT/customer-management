@@ -1,0 +1,244 @@
+// Progressive enhancements. Every page works without JavaScript.
+
+// Ask for confirmation before submitting forms marked with data-confirm (removing a contact, deleting a category).
+document.addEventListener('submit', (event) => {
+    const message = event.target instanceof HTMLFormElement ? event.target.dataset.confirm : undefined;
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
+    }
+});
+
+// What the other apps of the suite have about the customer comes after the page has appeared, so that a slow app does not
+// hold it up. The server makes the list; without this script the page has a link to the same list.
+async function loadRecords(section) {
+    const body = section.querySelector('[data-records-body]');
+    const loading = document.createElement('p');
+    loading.className = 'text-sm text-slate-600';
+    loading.textContent = section.dataset.loading || '';
+    body.replaceChildren(loading);
+    try {
+        const response = await fetch(section.dataset.records, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (response.status !== 200 || response.redirected) {
+            throw new Error('No records');
+        }
+        const answer = new DOMParser().parseFromString(await response.text(), 'text/html');
+        body.replaceChildren(...answer.body.childNodes);
+    } catch {
+        loading.textContent = section.dataset.failed || '';
+        body.replaceChildren(loading);
+    }
+}
+document.querySelectorAll('[data-records]').forEach((section) => loadRecords(section));
+
+// "Choose all" of a list of checkboxes: <input type="checkbox" data-choose-all="customers[]" hidden>.
+document.querySelectorAll('[data-choose-all]').forEach((all) => {
+    const boxes = [...document.querySelectorAll(`input[type="checkbox"][name="${all.dataset.chooseAll}"]`)].filter((box) => box.form === all.form);
+    const update = () => {
+        const checked = boxes.filter((box) => box.checked).length;
+        all.checked = checked > 0 && checked === boxes.length;
+        all.indeterminate = checked > 0 && checked < boxes.length;
+    };
+    all.closest('[hidden]')?.removeAttribute('hidden');
+    all.addEventListener('change', () => {
+        boxes.forEach((box) => {
+            box.checked = all.checked;
+        });
+    });
+    boxes.forEach((box) => box.addEventListener('change', update));
+    update();
+});
+
+// The suite bar of Business Suite: the bell with the unread notifications and the administrators' messages.
+// After the page has appeared it asks GET /suite-bar (3 seconds at most), then again every five minutes while the tab
+// is visible. Without an answer nothing shows: the link back to the dashboard stays as it is.
+const SUITE_BAR_TIMEOUT = 3000;
+const SUITE_BAR_REFRESH = 5 * 60 * 1000;
+
+// Whether the person has already done something on the page: typed, chosen, or gone on to another page. A field that
+// differs from what the server sent counts too: typed before this script started, or put back by the browser.
+let pageTouched = false;
+const touchPage = () => {
+    pageTouched = true;
+};
+['input', 'change', 'submit'].forEach((type) => document.addEventListener(type, touchPage, true));
+window.addEventListener('beforeunload', touchPage);
+
+function fieldsChanged() {
+    return [...document.querySelectorAll('input:not([type="hidden"]), textarea, select')].some((field) => {
+        if (field instanceof HTMLSelectElement) {
+            const options = [...field.options];
+            return options.some((option) => option.defaultSelected) && options.some((option) => option.selected !== option.defaultSelected);
+        }
+        return field.type === 'checkbox' || field.type === 'radio' ? field.checked !== field.defaultChecked : field.value !== field.defaultValue;
+    });
+}
+
+// The language chosen in the suite (the server has already saved it for the person). A page in another language is loaded
+// again: only after the first answer, once for each page, and never when that would lose something. Otherwise the next
+// page is in the new language.
+function followLanguage(language, mayReload) {
+    if (language !== 'fi' && language !== 'en') {
+        return;
+    }
+    const key = `suite-language:${window.location.pathname}${window.location.search}`;
+    try {
+        if (language === document.documentElement.lang) {
+            window.sessionStorage.removeItem(key);
+        } else if (mayReload && !pageTouched && !fieldsChanged() && window.sessionStorage.getItem(key) === null) {
+            window.sessionStorage.setItem(key, language);
+            window.location.reload();
+        }
+    } catch {
+        // Without the storage nothing would stop a loop, so the page stays.
+    }
+}
+
+function startSuiteBar(bar) {
+    const bell = document.querySelector('[data-suite-bell]');
+    const badge = document.querySelector('[data-suite-bell-badge]');
+    const count = document.querySelector('[data-suite-bell-count]');
+    const countText = document.querySelector('[data-suite-bell-text]');
+    const live = document.querySelector('[data-suite-bell-live]');
+    const dismissed = new Set();
+    let shownUnread = null;
+    let mayReload = 'followLanguage' in bar.dataset;
+
+    const webAddress = (value) => {
+        if (typeof value !== 'string') {
+            return null;
+        }
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const hide = () => {
+        if (bell) {
+            bell.hidden = true;
+        }
+        if (badge) {
+            badge.hidden = true;
+        }
+        bar.replaceChildren();
+        bar.hidden = true;
+    };
+
+    const dismiss = (id, banner) => {
+        dismissed.add(id);
+        banner.remove();
+        bar.hidden = bar.childElementCount === 0;
+        fetch(`${bar.dataset.dismissUrl}/${id}/dismiss`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': bar.dataset.csrf || '' },
+        }).catch(() => {});
+        const main = document.getElementById('main');
+        if (main) {
+            main.setAttribute('tabindex', '-1');
+            main.focus();
+        }
+    };
+
+    const banner = (message) => {
+        const element = document.createElement('div');
+        element.className = `alert suite-banner ${message.severity === 'warning' ? 'alert-warning' : 'alert-info'}`;
+        element.dataset.suiteMessage = String(message.id);
+        const text = document.createElement('p');
+        const severity = document.createElement('strong');
+        severity.textContent = `${message.severity === 'warning' ? bar.dataset.labelWarning : bar.dataset.labelInfo}: `;
+        text.append(severity, document.createTextNode(message.text));
+        element.append(text);
+        const link = webAddress(message.link);
+        if (link) {
+            const more = document.createElement('a');
+            more.href = link;
+            more.textContent = bar.dataset.readMore || '';
+            element.append(more);
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-secondary btn-sm';
+        button.textContent = bar.dataset.dismiss || '';
+        button.addEventListener('click', () => dismiss(message.id, element));
+        element.append(button);
+        return element;
+    };
+
+    const show = (data) => {
+        if (!data || typeof data.unread !== 'number' || data.unread < 0 || typeof data.unreadText !== 'string' || !Array.isArray(data.messages)) {
+            hide();
+            return;
+        }
+        if (bell) {
+            const panel = webAddress(data.panelUrl);
+            if (panel) {
+                bell.href = panel;
+            }
+            bell.hidden = false;
+        }
+        if (badge && count && countText) {
+            count.textContent = data.unread > 99 ? '99+' : String(data.unread);
+            countText.textContent = data.unreadText;
+            badge.hidden = data.unread === 0;
+        }
+        if (live && shownUnread !== null && data.unread > shownUnread) {
+            live.textContent = data.unreadText;
+        }
+        shownUnread = data.unread;
+
+        // Banners that are already there stay, so that focus in them is not lost.
+        const messages = data.messages.filter((m) => Number.isInteger(m.id) && typeof m.text === 'string' && !dismissed.has(m.id));
+        const ids = new Set(messages.map((m) => String(m.id)));
+        bar.querySelectorAll('[data-suite-message]').forEach((element) => {
+            if (!ids.has(element.dataset.suiteMessage)) {
+                element.remove();
+            }
+        });
+        messages.forEach((message) => {
+            if (!bar.querySelector(`[data-suite-message="${message.id}"]`)) {
+                bar.append(banner(message));
+            }
+        });
+        bar.hidden = bar.childElementCount === 0;
+    };
+
+    const load = async () => {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), SUITE_BAR_TIMEOUT);
+        try {
+            const response = await fetch(bar.dataset.url, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            });
+            const data = response.status === 200 ? await response.json() : null;
+            show(data);
+            followLanguage(data?.language, mayReload);
+        } catch {
+            hide();
+        } finally {
+            window.clearTimeout(timer);
+            mayReload = false;
+        }
+    };
+
+    load();
+    window.setInterval(() => {
+        if (!document.hidden) {
+            load();
+        }
+    }, SUITE_BAR_REFRESH);
+}
+
+const suiteBar = document.querySelector('[data-suite-bar]');
+if (suiteBar) {
+    if (document.readyState === 'complete') {
+        startSuiteBar(suiteBar);
+    } else {
+        window.addEventListener('load', () => startSuiteBar(suiteBar), { once: true });
+    }
+}

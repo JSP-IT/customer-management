@@ -1,0 +1,174 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Verification only. This workflow never publishes or deploys anything.
+jobs:
+  checks:
+    name: Lint, analyse and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.5"
+          extensions: intl, pdo_sqlite, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer validate --strict
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+      - name: Static analysis (Larastan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Known vulnerabilities
+        run: |
+          composer audit --locked
+          npm audit --audit-level=high
+      - name: Dependency licences
+        run: php scripts/check-licenses.php
+      - name: Changelog and release notes exist for the version
+        run: |
+          version=$(cat VERSION)
+          test -f ".github/release-notes-v$version.md" || { echo "::error::.github/release-notes-v$version.md is missing"; exit 1; }
+          grep -q "## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+
+  test:
+    name: Tests (PHP ${{ matrix.php }}, ${{ matrix.database }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: "8.4"
+            database: sqlite
+          - php: "8.5"
+            database: sqlite
+          - php: "8.5"
+            database: pgsql
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: customer_management
+          POSTGRES_PASSWORD: customer_management
+          POSTGRES_DB: customer_management_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U customer_management -d customer_management_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, pdo_sqlite, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: Use PostgreSQL
+        if: matrix.database == 'pgsql'
+        run: |
+          {
+            echo "DB_CONNECTION=pgsql"
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=5432"
+            echo "DB_DATABASE=customer_management_test"
+            echo "DB_USERNAME=customer_management"
+            echo "DB_PASSWORD=customer_management"
+          } >> "$GITHUB_ENV"
+      - run: vendor/bin/phpunit
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t customer-management:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name cm -p 8080:8080 -e SEED_DEMO_DATA=true customer-management:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/up > /dev/null; then break; fi
+            sleep 1
+          done
+          docker logs cm
+          # With the demo data there are users, so visitors see the sign-in page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/login)" = "200"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8080/)" = "http://127.0.0.1:8080/login"
+          curl -sI http://127.0.0.1:8080/login | grep -i "^content-security-policy:"
+          test "$(docker exec cm id -u)" != "0"
+          test "$(docker inspect -f '{{.State.Health.Status}}' cm)" != "unhealthy"
+          docker rm -f cm
+      - name: The application key survives a restart
+        run: |
+          docker volume create cm-data
+          docker run --rm -v cm-data:/data customer-management:ci true
+          first=$(docker run --rm -v cm-data:/data --entrypoint cat customer-management:ci /data/app_key)
+          docker run --rm -v cm-data:/data customer-management:ci true
+          test "$first" = "$(docker run --rm -v cm-data:/data --entrypoint cat customer-management:ci /data/app_key)"
+      - name: Single sign-on settings that cannot work stop the start
+        run: |
+          if docker run --rm -e AUTH_LOCAL_LOGIN=false customer-management:ci true; then
+            echo "::error::AUTH_LOCAL_LOGIN=false without OIDC_ISSUER was accepted"
+            exit 1
+          fi
+      - name: Isolated mode starts, names the settings it ignores and refuses a typing error
+        run: |
+          docker run --rm -e ISOLATED_MODE=true -e AUTH_LOCAL_LOGIN=false -e OIDC_ISSUER=https://auth.example.com/realms/x customer-management:ci true > isolated.log 2>&1
+          cat isolated.log
+          grep -q 'no outbound connections.*AUTH_LOCAL_LOGIN.*OIDC_ISSUER' isolated.log
+          if grep -q 'auth.example.com' isolated.log; then
+            echo "::error::The log has the value of an ignored setting"
+            exit 1
+          fi
+          if docker run --rm -e ISOLATED_MODE=ture customer-management:ci true; then
+            echo "::error::An invalid ISOLATED_MODE was accepted"
+            exit 1
+          fi
+      # The PHP extensions are compiled in the image, so the arm64 image is built with QEMU emulation.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - name: Build the arm64 image as the release does
+        run: |
+          docker buildx create --name ci --use
+          docker buildx build --platform linux/arm64 .
