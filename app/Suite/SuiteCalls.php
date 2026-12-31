@@ -47,7 +47,8 @@ final class SuiteCalls
             $calls,
         ));
 
-        return array_map(fn (array $call, mixed $response) => $this->answer($call['url'], $path, $response), $calls, array_values($responses));
+        // They come in the order in which the apps answered, with the number of the call as the key.
+        return array_map(fn (array $call, int $i) => $this->answer($call['url'], $path, $responses[$i] ?? null), $calls, array_keys($calls));
     }
 
     /** @return array{state: CallState, app: string, name: string, json: array<string, mixed>} */
@@ -89,9 +90,11 @@ final class SuiteCalls
     /** @return array{state: CallState, app: string, name: string, json: array<string, mixed>} */
     private function failed(CallState $state, string $url): array
     {
+        // The app tells its name when it answers. Until then, for example to a person who has no access to it, its address does.
         $app = Cache::get(self::key($url));
+        $app = is_string($app) ? $app : SuiteApps::ofAddress($url);
 
-        return ['state' => $state, 'app' => is_string($app) ? $app : '', 'name' => is_string($app) ? SuiteApps::name($app) : __('app.another_app'), 'json' => []];
+        return ['state' => $state, 'app' => $app ?? '', 'name' => $app === null ? __('app.another_app') : SuiteApps::name($app), 'json' => []];
     }
 
     private static function key(string $url): string

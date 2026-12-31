@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- The answers of the other apps are told apart also when they come in another order than the apps are in the setting. The records of one
+  app could be under the name of another.
+- An app of Business Suite that has not answered yet, for example because the person has no access to it, is called by its name
+  and not *Another app*. The name comes from the host name of its address.
+
+### Changed
+
+- The example data fits with that of the other apps in Business Suite: the days of the club room renovation are those of its
+  quotation, and the gym has the same name, contact and address everywhere.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

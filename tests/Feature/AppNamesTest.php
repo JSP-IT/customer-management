@@ -48,6 +48,17 @@ class AppNamesTest extends TestCase
         $this->assertSame(self::NAMES['customer-management'], [__('app.name', [], 'en'), __('app.name', [], 'fi')]);
     }
 
+    public function test_an_app_is_told_from_the_host_name_of_its_address(): void
+    {
+        foreach ([
+            'http://projects:3000' => 'project-management', 'http://invoices:8080' => 'invoicing', 'https://quotes.example.com' => 'quotation-calculator',
+            'http://contracts:8080' => 'contract-reminder', 'http://Meetings:8080/' => 'meeting-minutes', 'http://quotation-calculator:8080' => 'quotation-calculator',
+            'https://intranet.example.com/projects' => null, 'http://192.0.2.1:8080' => null, 'projects' => null, '' => null,
+        ] as $url => $app) {
+            $this->assertSame($app, SuiteApps::ofAddress($url), $url);
+        }
+    }
+
     public function test_the_texts_have_only_the_names_of_their_own_language(): void
     {
         foreach (['fi' => 0, 'en' => 1] as $locale => $other) {

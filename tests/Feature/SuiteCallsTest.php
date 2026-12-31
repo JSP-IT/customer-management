@@ -11,6 +11,7 @@ use App\Oidc\SessionTokens;
 use App\Records\CustomerRecords;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FakeOidcProvider;
@@ -188,9 +189,17 @@ class SuiteCallsTest extends TestCase
             $show()->assertSee('It is not reachable right now.');
         }
 
+        // An app that has never answered is named after its address, also to a person who has no access to it.
+        Cache::flush();
+        $this->answers = [self::QUOTES => 403, self::CONTRACTS => null];
+        $list = $this->signedIn($viewer)->get(route('customers.records', $customer))->assertOk();
+        $list->assertSeeInOrder(['Quotation Calculator', 'You have no access to it.', 'Contract Reminder', 'It is not reachable right now.'])->assertDontSee('Another app');
+        $this->signedIn($this->editor(['locale' => 'fi']))->get(route('imports.directory', ['q' => 'x']))->assertOk()
+            ->assertSeeInOrder(['Tarjouslaskuri', 'Sopimusmuistuttaja'])->assertDontSee('Toinen sovellus');
+
         // The setting off, or a customer that has been merged.
         $merged = Customer::factory()->mergedInto($customer)->create();
-        $this->get(route('customers.records', $merged))->assertNotFound();
+        $this->signedIn($viewer)->get(route('customers.records', $merged))->assertNotFound();
         config(['oidc.customer_records_urls' => '']);
         $this->get(route('customers.records', $customer))->assertNotFound();
         $this->get(route('customers.show', $customer))->assertOk()->assertDontSee('data-records', false);
