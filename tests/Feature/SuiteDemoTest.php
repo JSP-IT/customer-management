@@ -114,7 +114,7 @@ class SuiteDemoTest extends TestCase
         $this->assertLessThan(2.0, microtime(true) - $started, 'Adding the demo data is fast.');
 
         $rows = $this->demoRows();
-        $this->assertSame(['User' => 2, 'Category' => 4, 'Tag' => 3, 'Customer' => 12, 'Contact' => 9, 'Activity' => 8, 'CustomerReference' => 2, 'AuditEvent' => 15, 'Setting' => 1], $rows);
+        $this->assertSame(['User' => 2, 'Category' => 4, 'Tag' => 3, 'Customer' => 12, 'Contact' => 9, 'Activity' => 9, 'CustomerReference' => 2, 'AuditEvent' => 15, 'Setting' => 1], $rows);
         $response->assertExactJson(['contract' => 1, 'app' => self::CLIENT_ID, 'demo' => ['present' => true, 'items' => array_sum($rows), 'records' => $this->records()]]);
         foreach ([Customer::class, Contact::class, Activity::class, Tag::class, Category::class, AuditEvent::class] as $model) {
             $this->assertSame(0, $model::query()->where('demo', false)->count(), 'Every row the demo adds is marked: '.$model);

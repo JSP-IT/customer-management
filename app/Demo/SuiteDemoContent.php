@@ -66,9 +66,10 @@ final class SuiteDemoContent
         $this->contact($koivurinne, $this->t('Pekka Isännöitsijä', 'Peter Manager'), $this->t('isännöitsijä', 'property manager'), 'pekka@example.net', '040 000 0103');
         $this->reference($koivurinne, 'quotation-calculator', 'customer:demo-1');
         $this->reference($koivurinne, 'contract-reminder', 'partner:demo-1');
-        $this->activity($koivurinne, $maija, ActivityKind::Meeting, 40, $this->t('Katselmus kerhotilassa. Toiveena uusi lattia ja maalaus ennen kesää.', 'A visit to the club room. They wish for a new floor and painting before the summer.'));
-        $this->activity($koivurinne, $maija, ActivityKind::Email, 21, $this->t('Tarjous kerhotilan remontista lähetetty Annalle.', 'Sent Anna the quotation for the club room renovation.'));
-        $this->activity($koivurinne, $me, ActivityKind::Call, 2, $this->t('Anna soitti: hallitus hyväksyi tarjouksen. Aloitus sovitaan ensi viikolla.', 'Anna called: the board accepted the quotation. The start will be agreed next week.'));
+        $this->activity($koivurinne, $maija, ActivityKind::Meeting, 40, $this->t('Katselmus kerhohuoneessa. Toiveena uusi lattia ja maalaus ennen kesää.', 'A visit to the club room. They wish for a new floor and painting before the summer.'));
+        $this->activity($koivurinne, $maija, ActivityKind::Email, 25, $this->t('Tarjous kerhohuoneen remontista lähetetty Annalle.', 'Sent Anna the quotation for the club room renovation.'));
+        $this->activity($koivurinne, $me, ActivityKind::Call, 19, $this->t('Anna soitti: hallitus hyväksyi tarjouksen.', 'Anna called: the board accepted the quotation.'));
+        $this->activity($koivurinne, $me, ActivityKind::Call, 2, $this->t('Sovittiin Annan kanssa, että työt kerhohuoneessa alkavat kahden viikon päästä.', 'Agreed with Anna that the work in the club room starts in two weeks.'));
         $this->history($koivurinne, $maija, AuditAction::Updated, 21, ['billing_address', 'billing_email']);
 
         $accounting = $this->customer($juha, [
@@ -93,10 +94,10 @@ final class SuiteDemoContent
         $this->contact($again, 'Olli Koskinen', null, 'olli.koskinen@example.com', null, true);
 
         $gym = $this->customer($juha, [
-            'name' => $this->t('Kuntosali Voimala', 'Voimala Gym'), 'business_id' => '0000004-3', 'customer_number' => '1004',
-            'email' => 'voimala@example.net', 'phone' => '040 000 0401', 'address' => "Tehtaankatu 7\n20500 Turku", 'payment_term_days' => 30, 'category_id' => $business->id,
+            'name' => $this->t('Kuntosali Voimala Oy', 'Voimala Gym Ltd'), 'business_id' => '0000004-3', 'customer_number' => '1004',
+            'email' => 'voimala@example.net', 'phone' => '040 000 0401', 'address' => "Teollisuuskatu 5\n90130 Oulu", 'payment_term_days' => 30, 'category_id' => $business->id,
         ], [$key], 300);
-        $this->contact($gym, 'Laura Mäki', $this->t('salivastaava', 'gym manager'), 'laura.maki@example.net', '040 000 0402', true);
+        $this->contact($gym, 'Kaisa Mäkelä', $this->t('salivastaava', 'gym manager'), 'kaisa.makela@example.net', '040 000 0402', true);
         $this->activity($gym, $me, ActivityKind::Email, 0, $this->t('Kysyivät hintaa pukuhuoneen laatoituksesta. Vastaus luvattu perjantaiksi.', 'They asked for a price for tiling the changing room. An answer is promised by Friday.'));
 
         $school = $this->customer($maija, [

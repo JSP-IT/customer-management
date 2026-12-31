@@ -30,10 +30,42 @@ final class SuiteApps
         'timesheet' => ['en' => 'Timesheet', 'fi' => 'Tuntikirjaus'],
     ];
 
+    /** @var array<string, string> The apps by the first part of the host name that the suite gives them, when it is not the id. */
+    private const HOSTS = [
+        'booking' => 'office-booking',
+        'calendar' => 'business-calendar',
+        'cashflow' => 'cashflow-planner',
+        'checklists' => 'business-checklists',
+        'contracts' => 'contract-reminder',
+        'customers' => 'customer-management',
+        'documents' => 'document-expiry-tracker',
+        'equipment' => 'equipment-checkout',
+        'handovers' => 'handover-log',
+        'invoices' => 'invoicing',
+        'meetings' => 'meeting-minutes',
+        'onboarding' => 'employee-onboarding',
+        'pricelists' => 'price-list-builder',
+        'projects' => 'project-management',
+        'quotes' => 'quotation-calculator',
+        'staff' => 'staff-manager',
+    ];
+
     /** @return list<string> The ids of the known apps. */
     public static function ids(): array
     {
         return array_keys(self::NAMES);
+    }
+
+    /**
+     * The app behind an address of a setting, told from its host name: the one that the suite gives it, such as "quotes", or
+     * the app's id. Null when the host name does not tell. For naming an app that has not answered; an answer tells the app
+     * itself.
+     */
+    public static function ofAddress(string $url): ?string
+    {
+        $host = strtolower(explode('.', (string) parse_url($url, PHP_URL_HOST))[0]);
+
+        return self::HOSTS[$host] ?? (isset(self::NAMES[$host]) ? $host : null);
     }
 
     /**
