@@ -15,6 +15,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- The records of the other apps on a customer's page are found also by the customer's references in other apps, and by the ids of
+  all the customers that were merged into it (at most the 50 newest) instead of four. The old quotations of a customer that was
+  imported from Quotation Calculator are now shown also without a business ID. The other apps need a version that takes `refs`.
 - The example data fits with that of the other apps in Business Suite: the days of the club room renovation are those of its
   quotation, and the gym has the same name, contact and address everywhere.
 

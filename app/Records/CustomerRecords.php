@@ -3,6 +3,7 @@
 namespace App\Records;
 
 use App\Models\Customer;
+use App\Models\CustomerReference;
 use App\Oidc\Settings;
 use App\Suite\CallState;
 use App\Suite\SuiteCalls;
@@ -14,8 +15,8 @@ use Illuminate\Http\Request;
  * /api/suite/customer-records, integration contract 1), read when the customer's page is opened. Nothing is stored. The
  * answers are not trusted: types and lengths are checked, and only http and https addresses are kept.
  *
- * Another app may still know the customer by the id of one that was merged into it. The endpoint takes one id, so those
- * ids are asked as well.
+ * An app may know the customer by another record than the one here: its own that the customer was imported from, one of a
+ * third app, or a customer that was merged into this one. Those records are told in `refs`.
  */
 final class CustomerRecords
 {
@@ -24,8 +25,14 @@ final class CustomerRecords
     /** Records shown from one app. */
     public const LIMIT = 20;
 
-    /** The ids of merged customers that are asked besides the customer's own, the newest merges first. */
-    public const MAX_MERGED = 4;
+    /** The other records of the customer that are told, the newest ones. */
+    public const MAX_REFS = 50;
+
+    /** The greatest length of `refs` in the address, so that no server refuses it as too long. */
+    public const MAX_REFS_LENGTH = 4000;
+
+    /** This app in `refs`, for the customers that were merged into the customer. */
+    private const APP = 'customer-management';
 
     private const KINDS = ['quotation', 'contract', 'project', 'invoice', 'meeting'];
 
@@ -43,50 +50,57 @@ final class CustomerRecords
         if (! self::enabled()) {
             return [];
         }
-        $ids = [$customer->reference(), ...$customer->merged()->reorder()->orderByDesc('merged_at')->orderByDesc('id')->limit(self::MAX_MERGED)->get()->map->reference()->all()];
-        $calls = [];
-        foreach (Settings::customerRecordsUrls() as $url) {
-            foreach ($ids as $id) {
-                $query = ['customer' => $id, 'limit' => self::LIMIT];
-                // The records with the same business ID come with the first question.
-                if ($id === $ids[0] && trim((string) $customer->business_id) !== '') {
-                    $query['businessId'] = trim((string) $customer->business_id);
-                }
-                $calls[] = ['url' => $url, 'query' => $query];
-            }
-        }
+        $query = array_filter([
+            'customer' => $customer->reference(),
+            'limit' => self::LIMIT,
+            'businessId' => trim((string) $customer->business_id),
+            'refs' => self::refs($customer),
+        ], fn (string|int $value) => $value !== '');
+        $calls = array_map(fn (string $url) => ['url' => $url, 'query' => $query], Settings::customerRecordsUrls());
 
-        return array_map(self::result(...), array_chunk($this->calls->get($request, self::PATH, $calls, $locale), count($ids)));
+        return array_map(self::result(...), $this->calls->get($request, self::PATH, $calls, $locale));
     }
 
     /**
-     * One app's answers as one result. If any of them failed, the result is that failure: a part of the records would look
-     * like all of them.
-     *
-     * @param  list<array{state: CallState, app: string, name: string, json: array<string, mixed>}>  $answers
+     * The other records of the same customer as app/id, separated by commas: its references in other apps, and the customers
+     * that were merged into it. When there are too many, the oldest are left out. An app refuses the whole question for one
+     * that is not valid, so only valid ones are told.
      */
-    private static function result(array $answers): RecordsResult
+    private static function refs(Customer $customer): string
     {
+        // An id of this app in a reference is not one of ours: it was typed by hand, or came from another installation.
+        $references = $customer->references()->reorder()->where('app', '!=', self::APP)->latest()->orderByDesc('id')->get()->toBase()
+            ->filter(fn (CustomerReference $r) => preg_match(CustomerReference::APP.'D', $r->app) === 1 && preg_match(CustomerReference::RECORD_ID.'D', $r->record_id) === 1)
+            ->map(fn (CustomerReference $r) => ['at' => (int) $r->created_at?->getTimestamp(), 'ref' => $r->app.'/'.$r->record_id]);
+        $merged = $customer->merged()->reorder()->orderByDesc('merged_at')->orderByDesc('id')->limit(self::MAX_REFS)->get()->toBase()
+            ->map(fn (Customer $c) => ['at' => (int) $c->merged_at?->getTimestamp(), 'ref' => self::APP.'/'.$c->reference()]);
+        $refs = $references->concat($merged)->sortByDesc('at')->take(self::MAX_REFS)->pluck('ref')->all();
+        while (strlen(rawurlencode(implode(',', $refs))) > self::MAX_REFS_LENGTH) {
+            array_pop($refs);
+        }
+
+        return implode(',', $refs);
+    }
+
+    /** @param array{state: CallState, app: string, name: string, json: array<string, mixed>} $answer */
+    private static function result(array $answer): RecordsResult
+    {
+        if ($answer['state'] !== CallState::Ok) {
+            return new RecordsResult($answer['state'], $answer['app'], $answer['name']);
+        }
+        $found = array_slice($answer['json']['items'], 0, self::LIMIT);
+        $total = $answer['json']['total'] ?? null;
         $items = [];
-        $more = false;
-        foreach ($answers as $answer) {
-            if ($answer['state'] !== CallState::Ok) {
-                return new RecordsResult($answer['state'], $answer['app'], $answer['name']);
-            }
-            $found = array_slice($answer['json']['items'], 0, self::LIMIT);
-            $total = $answer['json']['total'] ?? null;
-            $more = $more || (is_int($total) && $total > count($found));
-            foreach ($found as $item) {
-                $item = self::item($item);
-                if ($item !== null) {
-                    $items[$item['id']] = $item;
-                }
+        foreach ($found as $item) {
+            $item = self::item($item);
+            if ($item !== null) {
+                $items[$item['id']] = $item;
             }
         }
         $items = array_values($items);
         usort($items, fn (array $a, array $b) => [$b['date'], $b['id']] <=> [$a['date'], $a['id']]);
 
-        return new RecordsResult(CallState::Ok, $answers[0]['app'], $answers[0]['name'], array_slice($items, 0, self::LIMIT), $more || count($items) > self::LIMIT);
+        return new RecordsResult(CallState::Ok, $answer['app'], $answer['name'], $items, is_int($total) && $total > count($found));
     }
 
     /** @return array{id: string, kind: string, title: string, statusText: string, date: string, url: string}|null */
