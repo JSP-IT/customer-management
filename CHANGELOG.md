@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- The records of the other apps on a customer's page are found also by the customer's references in other apps, and by the ids of
+  all the customers that were merged into it (at most the 50 newest) instead of four. The old quotations of a customer that was
+  imported from Quotation Calculator are now shown also without a business ID. The other apps need a version that takes `refs`.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

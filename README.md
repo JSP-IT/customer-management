@@ -301,8 +301,10 @@ not found in a search, but a link to them keeps working.
 ### Records of the other apps
 
 With `SUITE_CUSTOMER_RECORDS_URLS` the customer's page has **In the other apps**. The apps are asked at the same time when the
-page is open, and nothing they answer is stored. An app may still know the customer by the id of one that was merged into it: the
-four newest of those are asked too.
+page is open, and nothing they answer is stored. An app can know the customer by another record than the one here, so
+each app is told the customer's references in other apps and the ids of the customers that were merged into it, at most the 50
+newest. That is how the quotations of a customer that was imported from Quotation Calculator are found also without a business
+ID. An app that does not know this parameter yet finds only its records with this customer's id or business ID.
 
 ## Configuration
 

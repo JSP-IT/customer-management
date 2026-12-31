@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Customers\Merge;
 use App\Directory\Directory;
 use App\Models\Customer;
 use App\Models\CustomerImport;
@@ -138,10 +139,11 @@ class SuiteCallsTest extends TestCase
         $merged = Customer::factory()->mergedInto($customer)->create();
         $quote = ['id' => 'quote:1', 'kind' => 'quotation', 'title' => 'Club room', 'status' => 'sent', 'statusText' => 'Sent', 'date' => '2026-03-01', 'url' => self::QUOTES.'/quotes/1'];
         $this->answers = [
-            self::QUOTES => fn (Request $r) => self::body('quotation-calculator', $r['customer'] === 'customer:'.$customer->id ? [
+            self::QUOTES => self::body('quotation-calculator', [
                 $quote, ['id' => 'quote:2', 'title' => 'Newer', 'date' => '2026-03-05'] + $quote, ['kind' => 'secret', 'title' => 'Unknown kind'] + $quote,
                 ['id' => 'quote:3', 'title' => 'Bad link', 'url' => 'javascript:alert(1)'] + $quote, ['id' => 'quote:4', 'title' => 'Bad date', 'date' => '2026-02-30'] + $quote,
-            ] : [$quote, ['id' => 'quote:5', 'title' => 'Of the merged one'] + $quote], ['total' => 30]),
+                $quote, ['id' => 'quote:5', 'title' => 'Of the merged one'] + $quote,
+            ], ['total' => 30]),
             self::CONTRACTS => self::body('contract-reminder', [], ['total' => 0]),
         ];
         $before = DB::table('customers')->count();
@@ -154,12 +156,10 @@ class SuiteCallsTest extends TestCase
         $list = $this->get(route('customers.records', [$customer, 'part' => 1]))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $list->assertDontSee('<html', false)->assertSeeInOrder(['Quotation Calculator', 'Newer', '5 Mar 2026', 'Club room', 'Sent', 'There are more', 'Contract Reminder', 'Nothing about this customer.'])
             ->assertSee('Of the merged one')->assertSee('Bad date')->assertDontSee('30 Feb')->assertDontSee('Unknown kind')->assertDontSee('Bad link');
-        $this->assertSame(1, substr_count((string) $list->getContent(), 'Club room'), 'A record that came for both ids is there once.');
+        $this->assertSame(1, substr_count((string) $list->getContent(), 'Club room'), 'A record that came twice is there once.');
         $this->assertSame([
-            self::QUOTES.CustomerRecords::PATH.'?customer=customer%3A'.$customer->id.'&limit=20&businessId=1234567-1',
-            self::QUOTES.CustomerRecords::PATH.'?customer=customer%3A'.$merged->id.'&limit=20',
-            self::CONTRACTS.CustomerRecords::PATH.'?customer=customer%3A'.$customer->id.'&limit=20&businessId=1234567-1',
-            self::CONTRACTS.CustomerRecords::PATH.'?customer=customer%3A'.$merged->id.'&limit=20',
+            self::QUOTES.CustomerRecords::PATH.'?customer=customer%3A'.$customer->id.'&limit=20&businessId=1234567-1&refs=customer-management%2Fcustomer%3A'.$merged->id,
+            self::CONTRACTS.CustomerRecords::PATH.'?customer=customer%3A'.$customer->id.'&limit=20&businessId=1234567-1&refs=customer-management%2Fcustomer%3A'.$merged->id,
         ], array_map(fn (Request $r) => $r->url(), $this->requests));
 
         $this->get(route('customers.records', $customer))->assertOk()->assertSee('<html', false)->assertSee('Newer');
@@ -167,6 +167,77 @@ class SuiteCallsTest extends TestCase
         foreach (['customers', 'customer_references', 'activities', 'audit_events', 'cache'] as $table) {
             $this->assertStringNotContainsString('Club room', (string) json_encode(DB::table($table)->get()), $table);
         }
+    }
+
+    /** @return list<string> The `refs` that the first app got. */
+    private function refsOf(Customer $customer): array
+    {
+        $this->requests = [];
+        $this->get(route('customers.records', $customer))->assertOk();
+        $this->assertLessThan(4500, strlen($this->requests[0]->url()));
+        $refs = $this->requests[0]['refs'] ?? null;
+
+        return $refs === null ? [] : explode(',', $refs);
+    }
+
+    public function test_the_apps_are_told_the_other_records_of_the_customer(): void
+    {
+        config(['oidc.customer_records_urls' => self::QUOTES]);
+        $this->answers = [self::QUOTES => self::body('quotation-calculator', [])];
+        $editor = $this->editor(['locale' => 'en']);
+        $this->signedIn($editor);
+        $customer = Customer::factory()->create();
+        $reference = fn (Customer $of, string $app, string $id) => $of->references()->create(['app' => $app, 'record_id' => $id, 'title' => $of->name]);
+        $this->assertSame([], $this->refsOf($customer));
+
+        // The record that the customer was imported from. A reference to this app itself is of another installation.
+        $reference($customer, 'quotation-calculator', 'customer:3');
+        $reference($customer, 'customer-management', 'customer:777');
+        DB::table('customer_references')->insert(['customer_id' => $customer->id, 'app' => 'timesheet', 'record_id' => "bad id\n", 'title' => 'x']);
+        $reference(Customer::factory()->create(), 'contract-reminder', 'partner:9');
+        $this->assertSame(['quotation-calculator/customer:3'], $this->refsOf($customer));
+
+        // Merged customers: their ids and their references, also of those that were merged into them earlier.
+        $this->travel(1)->minutes();
+        [$first, $second] = Customer::factory()->count(2)->create();
+        $reference($first, 'contract-reminder', 'partner:5');
+        $this->travel(1)->minutes();
+        app(Merge::class)->run($second, $first, [], $editor);
+        $this->travel(1)->minutes();
+        app(Merge::class)->run($customer, $second, [], $editor);
+        $this->assertSame([
+            'customer-management/customer:'.$second->id, 'customer-management/customer:'.$first->id, 'contract-reminder/partner:5', 'quotation-calculator/customer:3',
+        ], $this->refsOf($customer));
+    }
+
+    public function test_the_oldest_of_too_many_other_records_are_left_out(): void
+    {
+        config(['oidc.customer_records_urls' => self::QUOTES]);
+        $this->answers = [self::QUOTES => self::body('quotation-calculator', [])];
+        $this->signedIn($this->viewer(['locale' => 'en']));
+        $customer = Customer::factory()->create();
+        $merged = Customer::factory()->mergedInto($customer)->create();
+        $this->travel(1)->minutes();
+        foreach (range(1, 49) as $i) {
+            $customer->references()->create(['app' => 'timesheet', 'record_id' => 'timesheet-customer:'.$i, 'title' => 'x']);
+        }
+        $refs = $this->refsOf($customer);
+        $this->assertCount(50, $refs);
+        $this->assertSame(['timesheet/timesheet-customer:49', 'customer-management/customer:'.$merged->id], [$refs[0], $refs[49]]);
+
+        $customer->references()->create(['app' => 'timesheet', 'record_id' => 'timesheet-customer:50', 'title' => 'x']);
+        $refs = $this->refsOf($customer);
+        $this->assertCount(50, $refs);
+        $this->assertSame(['timesheet/timesheet-customer:50', 'timesheet/timesheet-customer:1'], [$refs[0], $refs[49]]);
+
+        // The longest ids: only as many of the newest as the address can hold.
+        foreach (range(10, 59) as $i) {
+            $customer->references()->create(['app' => str_repeat('a', 40), 'record_id' => str_repeat(':', 78).$i, 'title' => 'x']);
+        }
+        $refs = $this->refsOf($customer);
+        $this->assertGreaterThan(10, count($refs));
+        $this->assertStringEndsWith(':59', $refs[0]);
+        $this->assertStringEndsWith(':'.(60 - count($refs)), $refs[count($refs) - 1]);
     }
 
     public function test_the_failure_of_one_app_is_told_and_does_not_hide_the_others(): void
