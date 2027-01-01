@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- Single sign-on lets a large office in: 300 requests a minute from one network address instead of 30, which was full after
+  15 people had signed in from behind the same address.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added
