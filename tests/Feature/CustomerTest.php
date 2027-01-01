@@ -216,10 +216,10 @@ class CustomerTest extends TestCase
         foreach (['activity_kind' => 'party', 'happened_on' => '2026-03-11', 'body' => ''] as $field => $value) {
             $this->post(route('customers.activities.store', $customer), [$field => $value] + ['activity_kind' => 'call', 'happened_on' => '2026-03-10', 'body' => 'x'])->assertSessionHasErrors($field);
         }
-        foreach (['fi' => '10.3.2026', 'en' => '10 Mar 2026'] as $locale => $today) {
+        foreach (['fi' => 'Kentän päivä on oltava 10.3.2026 tai sitä ennen.', 'en' => 'The date field must be a date before or equal to 10 Mar 2026.'] as $locale => $message) {
             $writer->update(['locale' => $locale]);
-            $this->post(route('customers.activities.store', $customer), ['activity_kind' => 'call', 'happened_on' => '2026-03-11', 'body' => 'x']);
-            $this->assertStringContainsString($today, session('errors')->first('happened_on'));
+            $this->post(route('customers.activities.store', $customer), ['activity_kind' => 'call', 'happened_on' => '2026-03-11', 'body' => 'x'])
+                ->assertSessionHasErrors(['happened_on' => $message]);
         }
         $this->post(route('customers.activities.store', $customer), ['activity_kind' => 'call', 'happened_on' => '2026-03-09', 'body' => "They called.\r\n<b>Bold</b>"])->assertSessionHasNoErrors();
         $activity = Activity::query()->sole();
