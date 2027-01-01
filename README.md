@@ -80,8 +80,30 @@ By JSP-IT Solutions.
 | **CSV file**: what each column is | **Audit log** |
 | ![A customer's page in the dark theme](docs/screenshots/customer-dark.png) | ![A customer's page on a phone](docs/screenshots/customer-phone.png) |
 | **Dark theme** | **On a phone** |
+| ![Choosing the customers for a project reference file](docs/screenshots/project-references.png) | |
+| **Project reference file**: customers for an app without a server | |
 
-The same pictures in Finnish are in [docs/screenshots/fi](docs/screenshots/fi). The customers in them are made up.
+<details>
+<summary>Kuvat suomeksi (in Finnish)</summary>
+
+| | |
+| --- | --- |
+| ![Yleiskatsaus: asiakkaiden määrä, viimeisimmät merkinnät ja mahdolliset kaksoiskappaleet](docs/screenshots/fi/dashboard.png) | ![Asiakasluettelo, haku ja rajaukset](docs/screenshots/fi/customers.png) |
+| **Yleiskatsaus** | **Asiakkaat** |
+| ![Asiakkaan sivu: tiedot, yhteyshenkilöt, merkinnät ja historia](docs/screenshots/fi/customer.png) | ![Tuonnin esikatselu, jossa valitaan, mitä kullekin asiakkaalle tehdään](docs/screenshots/fi/import-preview.png) |
+| **Asiakas** | **Tuonti** |
+| ![Tuonnin tulos verrattuna lähteeseen](docs/screenshots/fi/import-result.png) | ![Saman asiakkaan kaksi merkintää rinnakkain](docs/screenshots/fi/merge.png) |
+| **Tuonnin jälkeen** | **Yhdistäminen** |
+| ![Asiakkaan lomake](docs/screenshots/fi/customer-form.png) | ![CSV-tiedoston sarakkeiden valinta](docs/screenshots/fi/import-columns.png) |
+| **Uusi asiakas** | **CSV-tiedosto** |
+| ![Projektiviitetiedoston asiakkaiden valinta](docs/screenshots/fi/project-references.png) | ![Tapahtumaloki](docs/screenshots/fi/audit.png) |
+| **Projektiviitetiedosto** | **Tapahtumaloki** |
+| ![Asiakkaan sivu tummalla teemalla](docs/screenshots/fi/customer-dark.png) | ![Asiakkaan sivu puhelimella](docs/screenshots/fi/customer-phone.png) |
+| **Tumma teema** | **Puhelimella** |
+
+</details>
+
+The customers in the pictures are made up.
 
 ## Quick start
 
