@@ -20,7 +20,7 @@ By JSP-IT Solutions.
 
 ![Dashboard with the number of customers, what has happened lately and possible duplicates](docs/screenshots/dashboard.png)
 
-> **Status: v0.1.0**, the first version. See the [changelog](CHANGELOG.md).
+> **Status: v0.1.1.** See the [changelog](CHANGELOG.md).
 
 ## Contents
 
