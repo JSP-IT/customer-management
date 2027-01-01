@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
 ### Fixed
 
 - Single sign-on lets a large office in: 300 requests a minute from one network address instead of 30, which was full after
@@ -35,5 +37,6 @@ All notable changes to this project are documented in this file. The format is b
 - Isolated mode without any outbound connections.
 - Finnish and English, a dark theme, a Docker image, SQLite and PostgreSQL.
 
-[Unreleased]: https://github.com/JSP-IT/customer-management/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/customer-management/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/JSP-IT/customer-management/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JSP-IT/customer-management/releases/tag/v0.1.0
