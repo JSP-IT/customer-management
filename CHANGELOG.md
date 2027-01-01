@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- Single sign-on lets a large office in: 300 requests a minute from one network address instead of 30, which was full after
+  15 people had signed in from behind the same address.
+- A note of a day to come is refused with the date in the form of the person's language (10.3.2026, or 10 Mar 2026). The
+  Finnish message had the English word "today" in it.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added
