@@ -6,22 +6,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-### Fixed
-
-- The answers of the other apps are told apart also when they come in another order than the apps are in the setting. The records of one
-  app could be under the name of another.
-- An app of Business Suite that has not answered yet, for example because the person has no access to it, is called by its name
-  and not *Another app*. The name comes from the host name of its address.
-
-### Changed
-
-- The records of the other apps on a customer's page are found also by the customer's references in other apps, and by the ids of
-  all the customers that were merged into it (at most the 50 newest) instead of four. The old quotations of a customer that was
-  imported from Quotation Calculator are now shown also without a business ID. The other apps need a version that takes `refs`.
-- The example data fits with that of the other apps in Business Suite: the days of the club room renovation are those of its
-  quotation, and the gym has the same name, contact and address everywhere.
-
-## [0.1.0] - 2026-12-30
+## [0.1.0] - 2027-01-01
 
 ### Added
 
@@ -43,5 +28,5 @@ All notable changes to this project are documented in this file. The format is b
 - Isolated mode without any outbound connections.
 - Finnish and English, a dark theme, a Docker image, SQLite and PostgreSQL.
 
-[Unreleased]: https://github.com/JSP-IT/customer-management/commits/main
+[Unreleased]: https://github.com/JSP-IT/customer-management/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/JSP-IT/customer-management/releases/tag/v0.1.0

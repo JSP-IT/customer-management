@@ -13,7 +13,7 @@ First release of Customer Management, a self-hosted customer register for small 
 ## Good to know
 
 - Every user sees every customer.
-- Business Suite does not install the application yet, and no released app gives its records for the customer's page yet.
+- Business Suite installs the application from version 0.20.0 on. The other apps give their records for the customer's page from the versions of that suite on.
 
 ## Getting started
 
