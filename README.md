@@ -7,7 +7,7 @@
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-ff2d20)
 ![SQLite or PostgreSQL](https://img.shields.io/badge/SQLite%20or%20PostgreSQL-003b57)
 
-> **Made for [Business Suite](https://github.com/JSP-IT/jsp-business-suite)**: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Customer Management also works on its own, as described below. The suite does not install it yet; it will be added in a coming version of the suite.
+> **Part of [Business Suite](https://github.com/JSP-IT/jsp-business-suite)** from its version 0.20.0: JSP-IT business apps as one self-hosted suite, with single sign-on, a shared dashboard and one Docker Compose setup. Customer Management also works on its own, as described below.
 
 A self-hosted **customer register** for small and medium-sized businesses: organisations and people as customers, their
 contacts, addresses, billing details and the history with them in one place. Bring the customers from a CSV file or from
